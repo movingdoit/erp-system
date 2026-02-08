@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>简易ERP系统 - 企业资源管理</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .sidebar-item:hover { background: linear-gradient(90deg, rgba(59,130,246,0.1) 0%, transparent 100%); }
+        .card-hover:hover { transform: translateY(-2px); box-shadow: 0 10px 40px rgba(0,0,0,0.1); }
+        .fade-in { animation: fadeIn 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .table-row:hover { background-color: #f8fafc; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+    <div class="flex h-screen overflow-hidden">
+        <!-- 侧边栏 -->
+        <aside class="w-64 bg-white shadow-lg flex flex-col">
+            <div class="p-6 border-b border-gray-100">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center">
+                        <i class="fas fa-cube text-white text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-xl text-gray-800">CloudERP</h1>
+                        <p class="text-xs text-gray-500">企业资源管理系统</p>
+                    </div>
+                </div>
+            </div>
+            
+            <nav class="flex-1 overflow-y-auto py-4">
+                <div class="px-4 mb-2 text-xs font-semibold text-gray-400 uppercase">主菜单</div>
+                <a href="#" onclick="showPage('dashboard')" class="sidebar-item flex items-center gap-3 px-4 py-3 mx-2 rounded-lg text-blue-600 bg-blue-50 font-medium" id="nav-dashboard">
+                    <i class="fas fa-chart-line w-5"></i>
+                    <span>仪表盘</span>
+                </a>
+                <a href="#" onclick="showPage('products')" class="sidebar-item flex items-center gap-3 px-4 py-3 mx-2 rounded-lg text-gray-600 hover:text-blue-600 transition-colors" id="nav-products">
+                    <i class="fas fa-box w-5"></i>
+                    <span>库存管理</span>
+                </a>
+                <a href="#" onclick="showPage('orders')" class="sidebar-item flex items-center gap-3 px-4 py-3 mx-2 rounded-lg text-gray-600 hover:text-blue-600 transition-colors" id="nav-orders">
+                    <i class="fas fa-shopping-cart w-5"></i>
+                    <span>订单管理</span>
+                    <span class="ml-auto bg-red-500 text-white text-xs px-2 py-0.5 rounded-full" id="order-badge">3</span>
+                </a>
+                <a href="#" onclick="showPage('customers')" class="sidebar-item flex items-center gap-3 px-4 py-3 mx-2 rounded-lg text-gray-600 hover:text-blue-600 transition-colors" id="nav-customers">
+                    <i class="fas fa-users w-5"></i>
+                    <span>客户管理</span>
+                </a>
+                <a href="#" onclick="showPage('finance')" class="sidebar-item flex items-center gap-3 px-4 py-3 mx-2 rounded-lg text-gray-600 hover:text-blue-600 transition-colors" id="nav-finance">
+                    <i class="fas fa-dollar-sign w-5"></i>
+                    <span>财务报表</span>
+                </a>
+                
+                <div class="px-4 mt-6 mb-2 text-xs font-semibold text-gray-400 uppercase">系统</div>
+                <a href="#" onclick="showPage('settings')" class="sidebar-item flex items-center gap-3 px-4 py-3 mx-2 rounded-lg text-gray-600 hover:text-blue-600 transition-colors" id="nav-settings">
+                    <i class="fas fa-cog w-5"></i>
+                    <span>设置</span>
+                </a>
+            </nav>
+            
+            <div class="p-4 border-t border-gray-100">
+                <div class="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
+                    <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=admin" class="w-10 h-10 rounded-full" alt="Admin">
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-medium text-gray-800 truncate">系统管理员</p>
+                        <p class="text-xs text-gray-500 truncate">admin@clouderp.com</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- 主内容区 -->
+        <main class="flex-1 overflow-y-auto">
+            <!-- 顶部栏 -->
+            <header class="bg-white shadow-sm sticky top-0 z-10">
+                <div class="flex items-center justify-between px-8 py-4">
+                    <div class="flex items-center gap-4">
+                        <h2 class="text-2xl font-bold text-gray-800" id="page-title">仪表盘</h2>
+                        <span class="text-sm text-gray-500" id="current-date"></span>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <button class="p-2 text-gray-400 hover:text-gray-600 relative">
+                            <i class="fas fa-bell text-xl"></i>
+                            <span class="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
+                        </button>
+                        <button class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2">
+                            <i class="fas fa-plus"></i>
+                            <span>新建订单</span>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- 页面内容 -->
+            <div class="p-8">
+                <!-- 仪表盘页面 -->
+                <div id="page-dashboard" class="page-content fade-in">
+                    <!-- 统计卡片 -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                        <div class="bg-white p-6 rounded-xl shadow-sm card-hover transition-all">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-500 mb-1">今日销售额</p>
+                                    <p class="text-2xl font-bold text-gray-800">¥<span id="today-sales">24,580</span></p>
+                                    <p class="text-xs text-green-500 mt-1"><i class="fas fa-arrow-up"></i> +12.5% 较昨日</p>
+                                </div>
+                                <div class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
+                                    <i class="fas fa-yen-sign text-blue-600 text-xl"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-sm card-hover transition-all">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-500 mb-1">待处理订单</p>
+                                    <p class="text-2xl font-bold text-gray-800" id="pending-orders">18</p>
+                                    <p class="text-xs text-orange-500 mt-1"><i class="fas fa-clock"></i> 3个急需处理</p>
+                                </div>
+                                <div class="w-12 h-12 bg-orange-100 rounded-xl flex items-center justify-center">
+                                    <i class="fas fa-box-open text-orange-600 text-xl"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-sm card-hover transition-all">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-500 mb-1">库存预警</p>
+                                    <p class="text-2xl font-bold text-gray-800" id="low-stock">5</p>
+                                    <p class="text-xs text-red-500 mt-1"><i class="fas fa-exclamation-triangle"></i> 需补货</p>
+                                </div>
+                                <div class="w-12 h-12 bg-red-100 rounded-xl flex items-center justify-center">
+                                    <i class="fas fa-warehouse text-red-600 text-xl"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-sm card-hover transition-all">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-500 mb-1">本月新客户</p>
+                                    <p class="text-2xl font-bold text-gray-800">42</p>
+                                    <p class="text-xs text-green-500 mt-1"><i class="fas fa-arrow-up"></i> +8.3% 较上月</p>
+                                </div>
+                                <div class="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center">
+                                    <i class="fas fa-user-plus text-green-600 text-xl"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 图表区域 -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                        <div class="bg-white p-6 rounded-xl shadow-sm">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="font-semibold text-gray-800">销售趋势</h3>
+                                <select class="text-sm border rounded-lg px-3 py-1 text-gray-600">
+                                    <option>最近7天</option>
+                                    <option>最近30天</option>
+                                    <option>最近90天</option>
+                                </select>
+                            </div>
+                            <div style="height: 200px;">
+                                <canvas id="salesChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-sm">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="font-semibold text-gray-800">产品类别占比</h3>
+                                <button class="text-blue-600 text-sm hover:underline">查看详情</button>
+                            </div>
+                            <div style="height: 200px;">
+                                <canvas id="categoryChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 最近订单 -->
+                    <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                        <div class="p-6 border-b border-gray-100 flex items-center justify-between">
+                            <h3 class="font-semibold text-gray-800">最近订单</h3>
+                            <button class="text-blue-600 text-sm hover:underline" onclick="showPage('orders')">查看全部</button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">订单号</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">客户</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">产品</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">金额</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">状态</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">时间</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-100" id="recent-orders"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 库存管理页面 -->
+                <div id="page-products" class="page-content hidden fade-in">
+                    <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                        <div class="p-6 border-b border-gray-100 flex flex-wrap items-center justify-between gap-4">
+                            <div class="flex items-center gap-4">
+                                <div class="relative">
+                                    <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                                    <input type="text" placeholder="搜索产品..." class="pl-10 pr-4 py-2 border rounded-lg w-64 focus:outline-none focus:ring-2 focus:ring-blue-500" id="product-search">
+                                </div>
+                                <select class="border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" id="category-filter">
+                                    <option value="">所有类别</option>
+                                    <option value="electronics">电子产品</option>
+                                    <option value="clothing">服装</option>
+                                    <option value="food">食品</option>
+                                    <option value="home">家居</option>
+                                </select>
+                            </div>
+                            <button class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center gap-2">
+                                <i class="fas fa-plus"></i> 添加产品
+                            </button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">产品</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">SKU</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">类别</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">库存</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">单价</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">状态</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-100" id="product-list"></tbody>
+                            </table>
+                        </div>
+                        <div class="p-4 border-t border-gray-100 flex items-center justify-between">
+                            <p class="text-sm text-gray-500">显示 <span id="product-count">0</span> 个产品</p>
+                            <div class="flex gap-2">
+                                <button class="px-3 py-1 border rounded-lg text-sm hover:bg-gray-50">上一页</button>
+                                <button class="px-3 py-1 border rounded-lg text-sm hover:bg-gray-50">下一页</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 订单管理页面 -->
+                <div id="page-orders" class="page-content hidden fade-in">
+                    <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                        <div class="p-6 border-b border-gray-100 flex flex-wrap items-center justify-between gap-4">
+                            <div class="flex items-center gap-4">
+                                <div class="relative">
+                                    <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                                    <input type="text" placeholder="搜索订单..." class="pl-10 pr-4 py-2 border rounded-lg w-64 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                </div>
+                                <select class="border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option>所有状态</option>
+                                    <option>待处理</option>
+                                    <option>已发货</option>
+                                    <option>已完成</option>
+                                    <option>已取消</option>
+                                </select>
+                            </div>
+                            <div class="flex gap-2">
+                                <button class="px-4 py-2 border rounded-lg hover:bg-gray-50 flex items-center gap-2">
+                                    <i class="fas fa-filter"></i> 筛选
+                                </button>
+                                <button class="px-4 py-2 border rounded-lg hover:bg-gray-50 flex items-center gap-2">
+                                    <i class="fas fa-download"></i> 导出
+                                </button>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase"><input type="checkbox" class="rounded"></th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">订单号</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">客户</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">产品</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">总金额</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">状态</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">下单时间</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-100" id="order-list"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 客户管理页面 -->
+                <div id="page-customers" class="page-content hidden fade-in">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                        <div class="bg-gradient-to-r from-blue-500 to-blue-600 p-6 rounded-xl text-white">
+                            <p class="text-blue-100 text-sm">总客户数</p>
+                            <p class="text-3xl font-bold mt-1">1,248</p>
+                            <p class="text-blue-100 text-sm mt-2"><i class="fas fa-arrow-up"></i> +56 本月新增</p>
+                        </div>
+                        <div class="bg-gradient-to-r from-green-500 to-green-600 p-6 rounded-xl text-white">
+                            <p class="text-green-100 text-sm">活跃客户</p>
+                            <p class="text-3xl font-bold mt-1">892</p>
+                            <p class="text-green-100 text-sm mt-2">占比 71.5%</p>
+                        </div>
+                        <div class="bg-gradient-to-r from-purple-500 to-purple-600 p-6 rounded-xl text-white">
+                            <p class="text-purple-100 text-sm">客户满意度</p>
+                            <p class="text-3xl font-bold mt-1">4.8/5</p>
+                            <p class="text-purple-100 text-sm mt-2">基于 324 条评价</p>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                        <div class="p-6 border-b border-gray-100 flex items-center justify-between">
+                            <div class="relative">
+                                <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                                <input type="text" placeholder="搜索客户..." class="pl-10 pr-4 py-2 border rounded-lg w-64 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <button class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center gap-2">
+                                <i class="fas fa-plus"></i> 添加客户
+                            </button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">客户</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">联系方式</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">订单数</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">总消费</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">最后下单</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">状态</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-100" id="customer-list"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 财务报表页面 -->
+                <div id="page-finance" class="page-content hidden fade-in">
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+                        <div class="bg-white p-6 rounded-xl shadow-sm">
+                            <p class="text-sm text-gray-500">本月营收</p>
+                            <p class="text-3xl font-bold text-gray-800 mt-1">¥<span id="month-revenue">168,420</span></p>
+                            <div class="mt-4 h-2 bg-gray-100 rounded-full overflow-hidden">
+                                <div class="h-full bg-green-500 rounded-full" style="width: 78%"></div>
+                            </div>
+                            <p class="text-xs text-gray-500 mt-2">目标完成度 78%</p>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-sm">
+                            <p class="text-sm text-gray-500">本月支出</p>
+                            <p class="text-3xl font-bold text-gray-800 mt-1">¥<span id="month-expense">92,580</span></p>
+                            <div class="mt-4 h-2 bg-gray-100 rounded-full overflow-hidden">
+                                <div class="h-full bg-red-500 rounded-full" style="width: 45%"></div>
+                            </div>
+                            <p class="text-xs text-gray-500 mt-2">预算控制良好</p>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-sm">
+                            <p class="text-sm text-gray-500">净利润</p>
+                            <p class="text-3xl font-bold text-green-600 mt-1">¥<span id="month-profit">75,840</span></p>
+                            <div class="mt-4 h-2 bg-gray-100 rounded-full overflow-hidden">
+                                <div class="h-full bg-blue-500 rounded-full" style="width: 65%"></div>
+                            </div>
+                            <p class="text-xs text-gray-500 mt-2">利润率 45%</p>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-sm mb-6">
+                        <h3 class="font-semibold text-gray-800 mb-4">收支趋势</h3>
+                        <div style="height: 300px;">
+                            <canvas id="financeChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                        <div class="p-6 border-b border-gray-100">
+                            <h3 class="font-semibold text-gray-800">最近交易</h3>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">日期</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">描述</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">类别</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">金额</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">类型</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-100" id="transaction-list"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 设置页面 -->
+                <div id="page-settings" class="page-content hidden fade-in">
+                    <div class="max-w-2xl">
+                        <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
+                            <h3 class="font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                                <i class="fas fa-store text-blue-600"></i> 店铺信息
+                            </h3>
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">店铺名称</label>
+                                    <input type="text" value="CloudERP 体验店" class="w-full border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">联系电话</label>
+                                    <input type="text" value="400-888-8888" class="w-full border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">店铺地址</label>
+                                    <textarea class="w-full border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" rows="3">北京市朝阳区科技园区88号</textarea>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
+                            <h3 class="font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                                <i class="fas fa-bell text-blue-600"></i> 通知设置
+                            </h3>
+                            <div class="space-y-3">
+                                <label class="flex items-center gap-3">
+                                    <input type="checkbox" checked class="w-5 h-5 text-blue-600 rounded">
+                                    <span class="text-gray-700">新订单通知</span>
+                                </label>
+                                <label class="flex items-center gap-3">
+                                    <input type="checkbox" checked class="w-5 h-5 text-blue-600 rounded">
+                                    <span class="text-gray-700">库存预警通知</span>
+                                </label>
+                                <label class="flex items-center gap-3">
+                                    <input type="checkbox" class="w-5 h-5 text-blue-600 rounded">
+                                    <span class="text-gray-700">每日报表邮件</span>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="flex gap-4">
+                            <button class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">保存设置</button>
+                            <button class="px-6 py-2 border rounded-lg hover:bg-gray-50">重置</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // 模拟数据
+        const products = [
+            { id: 1, name: '无线蓝牙耳机 Pro', sku: 'SKU001', category: 'electronics', stock: 156, price: 299, status: 'normal' },
+            { id: 2, name: '智能手表 Series 5', sku: 'SKU002', category: 'electronics', stock: 89, price: 1299, status: 'normal' },
+            { id: 3, name: '纯棉T恤', sku: 'SKU003', category: 'clothing', stock: 8, price: 89, status: 'low' },
+            { id: 4, name: '运动鞋', sku: 'SKU004', category: 'clothing', stock: 234, price: 399, status: 'normal' },
+            { id: 5, name: '有机燕麦片', sku: 'SKU005', category: 'food', stock: 5, price: 45, status: 'low' },
+            { id: 6, name: '进口咖啡豆', sku: 'SKU006', category: 'food', stock: 67, price: 128, status: 'normal' },
+            { id: 7, name: '空气净化器', sku: 'SKU007', category: 'home', stock: 0, price: 899, status: 'out' },
+            { id: 8, name: '智能台灯', sku: 'SKU008', category: 'home', stock: 45, price: 199, status: 'normal' },
+        ];
+
+        const orders = [
+            { id: 'ORD-2024-001', customer: '张三', product: '无线蓝牙耳机 Pro', amount: 299, status: 'completed', time: '2024-01-15 10:30' },
+            { id: 'ORD-2024-002', customer: '李四', product: '智能手表 Series 5', amount: 1299, status: 'pending', time: '2024-01-15 11:15' },
+            { id: 'ORD-2024-003', customer: '王五', product: '纯棉T恤 x3', amount: 267, status: 'processing', time: '2024-01-15 12:00' },
+            { id: 'ORD-2024-004', customer: '赵六', product: '运动鞋', amount: 399, status: 'pending', time: '2024-01-15 14:20' },
+            { id: 'ORD-2024-005', customer: '钱七', product: '空气净化器', amount: 899, status: 'completed', time: '2024-01-15 15:45' },
+            { id: 'ORD-2024-006', customer: '孙八', product: '进口咖啡豆 x2', amount: 256, status: 'cancelled', time: '2024-01-15 16:30' },
+        ];
+
+        const customers = [
+            { id: 1, name: '张三', email: 'zhangsan@email.com', phone: '138****8888', orders: 12, spent: 3580, lastOrder: '2024-01-15', status: 'active' },
+            { id: 2, name: '李四', email: 'lisi@email.com', phone: '139****6666', orders: 8, spent: 5200, lastOrder: '2024-01-14', status: 'active' },
+            { id: 3, name: '王五', email: 'wangwu@email.com', phone: '137****9999', orders: 25, spent: 8900, lastOrder: '2024-01-15', status: 'vip' },
+            { id: 4, name: '赵六', email: 'zhaoliu@email.com', phone: '136****7777', orders: 3, spent: 890, lastOrder: '2024-01-10', status: 'inactive' },
+            { id: 5, name: '钱七', email: 'qianqi@email.com', phone: '135****5555', orders: 15, spent: 6200, lastOrder: '2024-01-13', status: 'active' },
+        ];
+
+        const transactions = [
+            { date: '2024-01-15', desc: '销售收入 - 订单#001-005', category: '销售收入', amount: 3163, type: 'income' },
+            { date: '2024-01-15', desc: '采购支出 - 电子产品', category: '采购成本', amount: 15000, type: 'expense' },
+            { date: '2024-01-14', desc: '销售收入 - 订单#006-012', category: '销售收入', amount: 5890, type: 'income' },
+            { date: '2024-01-14', desc: '租金支出', category: '运营费用', amount: 5000, type: 'expense' },
+            { date: '2024-01-13', desc: '销售收入 - 订单#013-018', category: '销售收入', amount: 4250, type: 'income' },
+        ];
+
+        let salesChart, categoryChart, financeChart;
+
+        // 页面切换
+        function showPage(page) {
+            document.querySelectorAll('.page-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById('page-' + page).classList.remove('hidden');
+            
+            document.querySelectorAll('.sidebar-item').forEach(el => {
+                el.classList.remove('bg-blue-50', 'text-blue-600', 'font-medium');
+                el.classList.add('text-gray-600');
+            });
+            const activeNav = document.getElementById('nav-' + page);
+            if (activeNav) {
+                activeNav.classList.remove('text-gray-600');
+                activeNav.classList.add('bg-blue-50', 'text-blue-600', 'font-medium');
+            }
+            
+            const titles = {
+                'dashboard': '仪表盘',
+                'products': '库存管理',
+                'orders': '订单管理',
+                'customers': '客户管理',
+                'finance': '财务报表',
+                'settings': '系统设置'
+            };
+            document.getElementById('page-title').textContent = titles[page];
+            
+            if (page === 'dashboard') initDashboard();
+            if (page === 'products') renderProducts();
+            if (page === 'orders') renderOrders();
+            if (page === 'customers') renderCustomers();
+            if (page === 'finance') initFinance();
+        }
+
+        function getStatusBadge(status) {
+            const badges = {
+                'completed': '<span class="px-2 py-1 bg-green-100 text-green-700 rounded-full text-xs font-medium">已完成</span>',
+                'pending': '<span class="px-2 py-1 bg-orange-100 text-orange-700 rounded-full text-xs font-medium">待处理</span>',
+                'processing': '<span class="px-2 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-medium">处理中</span>',
+                'cancelled': '<span class="px-2 py-1 bg-gray-100 text-gray-700 rounded-full text-xs font-medium">已取消</span>',
+                'normal': '<span class="px-2 py-1 bg-green-100 text-green-700 rounded-full text-xs font-medium">正常</span>',
+                'low': '<span class="px-2 py-1 bg-red-100 text-red-700 rounded-full text-xs font-medium">库存不足</span>',
+                'out': '<span class="px-2 py-1 bg-gray-100 text-gray-700 rounded-full text-xs font-medium">缺货</span>',
+                'active': '<span class="px-2 py-1 bg-green-100 text-green-700 rounded-full text-xs font-medium">活跃</span>',
+                'inactive': '<span class="px-2 py-1 bg-gray-100 text-gray-700 rounded-full text-xs font-medium">休眠</span>',
+                'vip': '<span class="px-2 py-1 bg-purple-100 text-purple-700 rounded-full text-xs font-medium">VIP</span>',
+            };
+            return badges[status] || status;
+        }
+
+        function renderProducts() {
+            const tbody = document.getElementById('product-list');
+            const filter = document.getElementById('category-filter').value;
+            const search = document.getElementById('product-search').value.toLowerCase();
+            
+            let filtered = products;
+            if (filter) filtered = filtered.filter(p => p.category === filter);
+            if (search) filtered = filtered.filter(p => p.name.toLowerCase().includes(search));
+            
+            document.getElementById('product-count').textContent = filtered.length;
+            
+            tbody.innerHTML = filtered.map(p => `
+                <tr class="table-row transition-colors">
+                    <td class="px-6 py-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-box text-gray-400"></i>
+                            </div>
+                            <span class="font-medium text-gray-800">${p.name}</span>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 text-sm text-gray-600">${p.sku}</td>
+                    <td class="px-6 py-4 text-sm text-gray-600">${getCategoryName(p.category)}</td>
+                    <td class="px-6 py-4 text-sm ${p.stock < 10 ? 'text-red-600 font-medium' : 'text-gray-600'}">${p.stock}</td>
+                    <td class="px-6 py-4 text-sm text-gray-800 font-medium">¥${p.price}</td>
+                    <td class="px-6 py-4">${getStatusBadge(p.status)}</td>
+                    <td class="px-6 py-4">
+                        <button class="text-blue-600 hover:text-blue-800 text-sm mr-3">编辑</button>
+                        <button class="text-gray-400 hover:text-red-600 text-sm">删除</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function getCategoryName(cat) {
+            const names = { 'electronics': '电子产品', 'clothing': '服装', 'food': '食品', 'home': '家居' };
+            return names[cat] || cat;
+        }
+
+        function renderOrders() {
+            const tbody = document.getElementById('order-list');
+            tbody.innerHTML = orders.map(o => `
+                <tr class="table-row transition-colors">
+                    <td class="px-6 py-4"><input type="checkbox" class="rounded"></td>
+                    <td class="px-6 py-4 text-sm font-medium text-blue-600">${o.id}</td>
+                    <td class="px-6 py-4 text-sm text-gray-800">${o.customer}</td>
+                    <td class="px-6 py-4 text-sm text-gray-600">${o.product}</td>
+                    <td class="px-6 py-4 text-sm font-medium text-gray-800">¥${o.amount}</td>
+                    <td class="px-6 py-4">${getStatusBadge(o.status)}</td>
+                    <td class="px-6 py-4 text-sm text-gray-500">${o.time}</td>
+                    <td class="px-6 py-4">
+                        <button class="text-blue-600 hover:text-blue-800 text-sm mr-3">详情</button>
+                        <button class="text-gray-400 hover:text-gray-600 text-sm">打印</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function renderCustomers() {
+            const tbody = document.getElementById('customer-list');
+            tbody.innerHTML = customers.map(c => `
+                <tr class="table-row transition-colors">
+                    <td class="px-6 py-4">
+                        <div class="flex items-center gap-3">
+                            <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=${c.name}" class="w-10 h-10 rounded-full" alt="">
+                            <div>
+                                <p class="font-medium text-gray-800">${c.name}</p>
+                                <p class="text-xs text-gray-500">${c.email}</p>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 text-sm text-gray-600">${c.phone}</td>
+                    <td class="px-6 py-4 text-sm text-gray-800">${c.orders}</td>
+                    <td class="px-6 py-4 text-sm font-medium text-gray-800">¥${c.spent}</td>
+                    <td class="px-6 py-4 text-sm text-gray-500">${c.lastOrder}</td>
+                    <td class="px-6 py-4">${getStatusBadge(c.status)}</td>
+                    <td class="px-6 py-4">
+                        <button class="text-blue-600 hover:text-blue-800 text-sm mr-3">详情</button>
+                        <button class="text-gray-400 hover:text-gray-600 text-sm">订单</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function renderRecentOrders() {
+            const tbody = document.getElementById('recent-orders');
+            tbody.innerHTML = orders.slice(0, 5).map(o => `
+                <tr class="table-row transition-colors">
+                    <td class="px-6 py-4 text-sm font-medium text-blue-600">${o.id}</td>
+                    <td class="px-6 py-4 text-sm text-gray-800">${o.customer}</td>
+                    <td class="px-6 py-4 text-sm text-gray-600">${o.product}</td>
+                    <td class="px-6 py-4 text-sm font-medium text-gray-800">¥${o.amount}</td>
+                    <td class="px-6 py-4">${getStatusBadge(o.status)}</td>
+                    <td class="px-6 py-4 text-sm text-gray-500">${o.time}</td>
+                </tr>
+            `).join('');
+        }
+
+        function renderTransactions() {
+            const tbody = document.getElementById('transaction-list');
+            tbody.innerHTML = transactions.map(t => `
+                <tr class="table-row transition-colors">
+                    <td class="px-6 py-4 text-sm text-gray-600">${t.date}</td>
+                    <td class="px-6 py-4 text-sm text-gray-800">${t.desc}</td>
+                    <td class="px-6 py-4 text-sm text-gray-600">${t.category}</td>
+                    <td class="px-6 py-4 text-sm font-medium ${t.type === 'income' ? 'text-green-600' : 'text-red-600'}">${t.type === 'income' ? '+' : '-'}¥${t.amount.toLocaleString()}</td>
+                    <td class="px-6 py-4 text-sm">
+                        <span class="px-2 py-1 ${t.type === 'income' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'} rounded-full text-xs">${t.type === 'income' ? '收入' : '支出'}</span>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function initDashboard() {
+            renderRecentOrders();
+            
+            // 销毁旧图表
+            if (salesChart) salesChart.destroy();
+            if (categoryChart) categoryChart.destroy();
+            
+            // 销售趋势图
+            const salesCtx = document.getElementById('salesChart');
+            if (salesCtx) {
+                salesChart = new Chart(salesCtx, {
+                    type: 'line',
+                    data: {
+                        labels: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'],
+                        datasets: [{
+                            label: '销售额',
+                            data: [12000, 19000, 15000, 25000, 22000, 30000, 24580],
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
+                            x: { grid: { display: false } }
+                        }
+                    }
+                });
+            }
+            
+            // 类别占比图
+            const catCtx = document.getElementById('categoryChart');
+            if (catCtx) {
+                categoryChart = new Chart(catCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['电子产品', '服装', '食品', '家居'],
+                        datasets: [{
+                            data: [35, 25, 20, 20],
+                            backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6']
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '70%',
+                        plugins: {
+                            legend: { position: 'bottom', labels: { usePointStyle: true, padding: 20 } }
+                        }
+                    }
+                });
+            }
+        }
+
+        function initFinance() {
+            renderTransactions();
+            
+            // 销毁旧图表
+            if (financeChart) financeChart.destroy();
+            
+            const financeCtx = document.getElementById('financeChart');
+            if (financeCtx) {
+                financeChart = new Chart(financeCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['1月', '2月', '3月', '4月', '5月', '6月'],
+                        datasets: [
+                            {
+                                label: '收入',
+                                data: [120000, 135000, 128000, 145000, 152000, 168420],
+                                backgroundColor: '#10b981'
+                            },
+                            {
+                                label: '支出',
+                                data: [80000, 85000, 78000, 88000, 90000, 92580],
+                                backgroundColor: '#ef4444'
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
+                            x: { grid: { display: false } }
+                        }
+                    }
+                });
+            }
+        }
+
+        function setCurrentDate() {
+            const date = new Date();
+            const options = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' };
+            document.getElementById('current-date').textContent = date.toLocaleDateString('zh-CN', options);
+        }
+
+        // 事件监听
+        document.getElementById('product-search')?.addEventListener('input', renderProducts);
+        document.getElementById('category-filter')?.addEventListener('change', renderProducts);
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            setCurrentDate();
+            initDashboard();
+        });
+    </script>
+</body>
+</html>
